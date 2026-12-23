@@ -1,0 +1,19 @@
+[
+  {
+    "number": "853951",
+    "stage": "accepted",
+    "items": [
+      { "id": 1, "clientName": "Труба DN110, 3 м", "quantity": 20, "unit": "шт." },
+      { "id": 2, "clientName": "Отвод DN110 45°", "quantity": 6, "unit": "шт." },
+      { "id": 3, "clientName": "Заглушка DN110", "quantity": 4, "unit": "шт." }
+    ]
+  },
+  {
+    "number": "853940",
+    "stage": "accepted",
+    "items": [
+      { "id": 1, "clientName": "Муфта DN160", "quantity": 10, "unit": "шт." },
+      { "id": 2, "clientName": "Тройник DN160 45°", "quantity": 2, "unit": "шт." }
+    ]
+  }
+]

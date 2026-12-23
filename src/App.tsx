@@ -1,39 +1,60 @@
-import { DemoBar } from './components/DemoBar';
-import { ItemsTable } from './components/ItemsTable';
-import { PayerDetails } from './components/PayerDetails';
-import { StatusPanel } from './components/StatusPanel';
-import { SummaryCard } from './components/SummaryCard';
-import { order } from './model/order';
-import { SCENARIOS } from './model/status';
-import { useScenario } from './useScenario';
+import { useEffect, useRef } from 'react';
+import { DemoMenu } from './components/DemoMenu';
+import { Logo } from './components/icons';
+import { Link } from './components/Link';
+import { OrderPage } from './pages/OrderPage';
+import { OrdersPage } from './pages/OrdersPage';
+import { useCabinet } from './useCabinet';
 
 export function App() {
-  const [scenario, setScenario] = useScenario();
-  const { state } = SCENARIOS[scenario];
+  const { route, orders, error, reload, navigate, decide, ask, api, demo } = useCabinet();
+  const order = route.page === 'order' ? orders?.find((o) => o.number === route.number) : undefined;
+  const company = orders?.[0]?.payer.name;
+  const title = route.page === 'orders' ? 'Заявки' : `Заявка № ${route.number}`;
+  const shownTitle = useRef(title);
+
+  useEffect(() => {
+    document.title = `${title} · Кабинет покупателя`;
+    if (shownTitle.current !== title) document.querySelector('h1')?.focus(); // экран сменился без перезагрузки
+    shownTitle.current = title;
+  }, [title]);
 
   return (
     <>
-      <DemoBar current={scenario} onChange={setScenario} />
       <header className="topbar">
         <div className="page topbar-inner">
-          <span className="brand">Кабинет покупателя</span>
-          <span className="company">{order.payer.name}</span>
+          <span className="brand"><Logo /> Кабинет покупателя</span>
+          {company && <span className="company">{company}</span>}
         </div>
       </header>
       <main className="page">
-        <h1>Заявка № {order.number}</h1>
-        <div className="overview">
-          <StatusPanel
+        {error && (
+          <div className="card message" role="alert">
+            <p>{error}</p>
+            <button type="button" className="button" onClick={() => void reload()}>Попробовать ещё раз</button>
+          </div>
+        )}
+        {!orders && !error && <p className="message" role="status">Загружаем заявки…</p>}
+        {orders && route.page === 'orders' && <OrdersPage orders={orders} navigate={navigate} />}
+        {orders && route.page === 'order' && !order && (
+          <div className="card message">
+            <h1 tabIndex={-1}>Заявка не найдена</h1>
+            <p>Проверьте номер или выберите заявку из списка.</p>
+            <Link to="?view=orders" navigate={navigate} className="button">Все заявки</Link>
+          </div>
+        )}
+        {order && (
+          <OrderPage
+            key={order.number}
             order={order}
-            state={state}
-            onContinue={() => setScenario('payment')}
-            onWait={() => setScenario('matching')}
+            navigate={navigate}
+            decide={(decision) => decide(order.number, decision)}
+            ask={(text) => ask(order.number, text)}
+            api={api}
           />
-          <SummaryCard order={order} state={state} />
-        </div>
-        <ItemsTable order={order} state={state} />
-        <PayerDetails payer={order.payer} />
+        )}
       </main>
+      {demo && order && !order.isExample && <DemoMenu current={demo.scenario} onChange={demo.showScenario} />}
     </>
   );
 }

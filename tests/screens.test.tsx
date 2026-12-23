@@ -1,30 +1,29 @@
 import { renderToStaticMarkup } from 'react-dom/server';
-import { describe, expect, it } from 'vitest';
-import { ItemsTable } from '../src/components/ItemsTable';
-import { StatusPanel } from '../src/components/StatusPanel';
-import { SummaryCard } from '../src/components/SummaryCard';
-import { order } from '../src/model/order';
-import { SCENARIOS, type ScenarioId } from '../src/model/status';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
+import { SCENARIO_IDS, type ScenarioId, createDemoApi, trainingOrder } from '../src/api/demo';
+import { OrderPage } from '../src/pages/OrderPage';
+import { OrdersPage } from '../src/pages/OrdersPage';
 
 const noop = () => undefined;
+const asyncNoop = async () => undefined;
+const api = createDemoApi('matching', noop);
+
+beforeAll(() => void vi.stubGlobal('location', { search: '' }));
 
 /** Весь экран текстом: без тегов и с обычными пробелами. */
+const toText = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ');
+
 function render(id: ScenarioId) {
-  const { state } = SCENARIOS[id];
   const html = renderToStaticMarkup(
-    <>
-      <StatusPanel order={order} state={state} onContinue={noop} onWait={noop} />
-      <SummaryCard order={order} state={state} />
-      <ItemsTable order={order} state={state} />
-    </>,
+    <OrderPage order={trainingOrder(id)} navigate={noop} decide={asyncNoop} ask={asyncNoop} api={api} />,
   );
-  return { html, text: html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ') };
+  return { html, text: toText(html) };
 }
 
 describe('экраны', () => {
-  it.each(Object.keys(SCENARIOS) as ScenarioId[])('%s: все 10 позиций на месте, нулевых цен нет', (id) => {
+  it.each(SCENARIO_IDS)('%s: все 10 позиций на месте, нулевых цен нет', (id) => {
     const { html, text } = render(id);
-    for (const item of order.items) expect(html).toContain(`id="item-${item.id}"`);
+    for (const item of trainingOrder(id).items) expect(html).toContain(`id="item-${item.id}"`);
     expect(text).not.toMatch(/(^|\D)0 ₽/);
   });
 
@@ -43,5 +42,11 @@ describe('экраны', () => {
   it('кнопки решения есть только там, где решение нужно', () => {
     expect(render('decision').text).toContain('Продолжить без неё');
     expect(render('matching').text).not.toContain('Продолжить без неё');
+  });
+
+  it('в списке заявок суммы есть только у подобранных', async () => {
+    const text = toText(renderToStaticMarkup(<OrdersPage orders={await api.list()} navigate={noop} />));
+    expect(text).toContain('131 786 ₽');
+    expect(text.match(/Сумма позже/g)).toHaveLength(2);
   });
 });

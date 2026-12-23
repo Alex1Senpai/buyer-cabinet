@@ -1,0 +1,51 @@
+name: Проверки бэкенда
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Тесты на PostgreSQL
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: cabinet
+          POSTGRES_PASSWORD: cabinet
+          POSTGRES_DB: cabinet
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U cabinet" --health-interval 2s --health-retries 30
+    env:
+      DATABASE_URL: postgresql+psycopg://cabinet:cabinet@localhost:5432/cabinet
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - run: pip install -r requirements-dev.txt
+      - run: ruff check . && ruff format --check .
+      - run: pytest -q
+      - name: Модели совпадают с миграциями
+        run: alembic check
+
+  compose:
+    name: Запуск в Docker
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach --wait --wait-timeout 180
+      - name: Заявка проходит путь от подбора до отгрузки
+        run: bash scripts/smoke.sh
+      - if: failure()
+        run: docker compose logs
