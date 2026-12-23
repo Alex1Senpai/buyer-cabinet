@@ -109,6 +109,9 @@ th:nth-child(7) { width: 158px; }
 .cell-offer { font-weight: 500; }
 .cell-sum { font-weight: 600; }
 .cell-sum .muted { font-weight: 400; }
+.lead a { color: var(--accent); }
+tbody tr { scroll-margin-top: 16px; }
+tbody tr:target { background: var(--amber-soft); }
 .sku { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--muted); }
 .row-excluded .badge { background: #e9eeed; color: var(--muted); }
 

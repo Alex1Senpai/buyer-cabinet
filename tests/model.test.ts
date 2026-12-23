@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { money } from '../src/format';
 import { order, sumKopecks } from '../src/model/order';
-import { SCENARIOS, buyerMessage, itemView, parseScenario, paymentMessage, shippingText, stepView } from '../src/model/status';
+import { SCENARIOS, buyerMessage, isShipped, itemView, parseScenario, paymentMessage, shippingText, stepView } from '../src/model/status';
 
 describe('суммы заявки', () => {
   it('цена × количество даёт сумму каждой позиции', () => {
@@ -16,6 +16,8 @@ describe('суммы заявки', () => {
     expect(money(order.totalKopecks).replace(/\s/g, ' ')).toBe('131 786 ₽');
   });
 });
+
+const facts = { total: 10, offered: 9, shipped: 0, openItem: 'Тройник' };
 
 describe('статусы', () => {
   it('по умолчанию открывается состояние из учебных данных', () => {
@@ -36,7 +38,7 @@ describe('статусы', () => {
   });
 
   it('действие требуется только при выборе по позиции и при оплате', () => {
-    const waiting = Object.entries(SCENARIOS).filter(([, s]) => buyerMessage(s.state, 9, 10, 'Тройник').action !== null);
+    const waiting = Object.entries(SCENARIOS).filter(([, s]) => buyerMessage(s.state, facts).action !== null);
     expect(waiting.map(([id]) => id)).toEqual(['decision', 'payment']);
   });
 
@@ -56,8 +58,20 @@ describe('статусы', () => {
     expect(shippingText(order.items[0], SCENARIOS.shipped.state)).toBe('Отгружено');
   });
 
+  it('частично отгружены только позиции с коротким сроком', () => {
+    const { state } = SCENARIOS.partial;
+    const sent = order.items.filter((item) => isShipped(item, state));
+    expect(sent).toHaveLength(7);
+    expect(sent.every((item) => item.shippingEta?.startsWith('2-3'))).toBe(true);
+    expect(stepView('shipping', state)).toBe('current');
+  });
+
+  it('исключённая позиция не считается отгруженной', () => {
+    expect(isShipped(order.items[9], SCENARIOS.shipped.state)).toBe(false);
+  });
+
   it('после отгрузки все этапы пройдены', () => {
-    expect(stepView('shipped', SCENARIOS.shipped.state)).toBe('done');
+    expect(stepView('shipping', SCENARIOS.shipped.state)).toBe('done');
     expect(stepView('assembly', SCENARIOS.matching.state)).toBe('upcoming');
   });
 });

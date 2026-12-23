@@ -1,6 +1,6 @@
 import { money } from '../format';
 import type { Order, OrderItem } from '../model/order';
-import { type ItemView, type OrderState, itemView, shippingText } from '../model/status';
+import { type ItemView, type OrderState, isShipped, itemView, shippingText } from '../model/status';
 
 interface Props {
   order: Order;
@@ -32,7 +32,7 @@ export function ItemsTable({ order, state }: Props) {
         </thead>
         <tbody>
           {order.items.map((item) => (
-            <ItemRow key={item.id} item={item} view={itemView(item, state)} shipping={shippingText(item, state)} />
+            <ItemRow key={item.id} item={item} view={itemView(item, state)} shipping={shippingText(item, state)} shipped={isShipped(item, state)} />
           ))}
         </tbody>
       </table>
@@ -40,12 +40,19 @@ export function ItemsTable({ order, state }: Props) {
   );
 }
 
-function ItemRow({ item, view, shipping }: { item: OrderItem; view: ItemView; shipping: string }) {
+interface RowProps {
+  item: OrderItem;
+  view: ItemView;
+  shipping: string;
+  shipped: boolean;
+}
+
+function ItemRow({ item, view, shipping, shipped }: RowProps) {
   const offered = view === 'offered' && item.unitPriceKopecks !== null && item.lineTotalKopecks !== null;
   const empty = view === 'offered' ? null : NO_OFFER[view];
 
   return (
-    <tr className={`row-${view}`}>
+    <tr id={`item-${item.id}`} className={`row-${view}`}>
       <td className="cell-id">{item.id}</td>
       <td className="cell-client" data-label="Вы запросили">{item.clientName}</td>
       <td className="cell-offer" data-label="Мы предлагаем">
@@ -61,7 +68,7 @@ function ItemRow({ item, view, shipping }: { item: OrderItem; view: ItemView; sh
       <td className="num" data-label="Кол-во">{item.quantity} {item.unit}</td>
       <td className="num" data-label="Цена">{offered ? `${money(item.unitPriceKopecks!)} / ${item.unit}` : <span className="muted">{empty?.price}</span>}</td>
       <td className="num cell-sum" data-label="Сумма">{offered ? money(item.lineTotalKopecks!) : <span className="muted">{empty?.price}</span>}</td>
-      <td data-label="Отгрузка">{offered ? shipping : <span className="muted">{empty?.eta}</span>}</td>
+      <td data-label="Отгрузка">{offered ? <span className={shipped ? 'badge badge-success' : undefined}>{shipping}</span> : <span className="muted">{empty?.eta}</span>}</td>
     </tr>
   );
 }

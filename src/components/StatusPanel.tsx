@@ -1,6 +1,6 @@
 import { useRef } from 'react';
 import type { Order } from '../model/order';
-import { type OrderState, STAGES, buyerMessage, itemView, stepView } from '../model/status';
+import { type OrderState, STAGES, buyerMessage, isShipped, itemView, stepView } from '../model/status';
 
 interface Props {
   order: Order;
@@ -21,7 +21,13 @@ export function StatusPanel({ order, state, onContinue, onWait }: Props) {
 
   const offered = order.items.filter((item) => itemView(item, state) === 'offered').length;
   const openItem = order.items.find((item) => item.status === 'pending');
-  const message = buyerMessage(state, offered, order.totalCount, openItem?.clientName ?? '');
+  const message = buyerMessage(state, {
+    total: order.totalCount,
+    offered,
+    shipped: order.items.filter((item) => isShipped(item, state)).length,
+    openItem: openItem?.clientName ?? '',
+  });
+  const showItemLink = openItem && (state.stage === 'matching' || state.stage === 'agreement');
 
   return (
     <section className="card status" aria-labelledby="status-title">
@@ -39,7 +45,10 @@ export function StatusPanel({ order, state, onContinue, onWait }: Props) {
 
       <div aria-live="polite">
         <h2 id="status-title" ref={title} tabIndex={-1}>{message.title}</h2>
-        <p className="lead">{message.now}</p>
+        <p className="lead">
+          {message.now}
+          {showItemLink && <> <a href={`#item-${openItem.id}`}>Показать в списке</a></>}
+        </p>
 
         {message.action ? (
           <div className="action">
