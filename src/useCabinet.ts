@@ -1,53 +1,47 @@
 import { useCallback, useEffect, useState } from 'react';
-import { type ScenarioId, createDemoApi } from './api/demo';
+import { type ScenarioId, createDemoApi, resolveScenario, scenariosFor } from './api/demo';
 import { createHttpApi } from './api/http';
 import type { Decision, Order } from './model/types';
-import { type Route, parseRoute, parseScenario } from './route';
+import { orderUrl, parseRoute } from './route';
 
 const API_URL: string | undefined = import.meta.env.VITE_API_URL;
 
 /** Состояние кабинета: открытый экран, заявки и действия покупателя. */
 export function useCabinet() {
-  const [route, setRoute] = useState<Route>(() => parseRoute(location.search));
-  const [scenario, setScenario] = useState(() => parseScenario(location.search));
+  const [search, setSearch] = useState(location.search);
   const [orders, setOrders] = useState<Order[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const route = parseRoute(search);
 
-  const showScenario = useCallback((id: ScenarioId) => {
-    history.pushState(null, '', `?state=${id}`);
-    setScenario(id);
-    setRoute(parseRoute(location.search));
+  const go = useCallback((url: string) => {
+    history.pushState(null, '', url);
+    setSearch(location.search);
   }, []);
 
   // Без адреса сервера работаем на учебных данных: так собрано публичное демо.
   const [{ api, demo }] = useState(() => {
     if (API_URL) return { api: createHttpApi(API_URL, import.meta.env.VITE_API_TOKEN ?? ''), demo: null };
-    const demoApi = createDemoApi(scenario, showScenario);
+    const demoApi = createDemoApi((number, id) => go(orderUrl(number, id)));
     return { api: demoApi, demo: demoApi };
   });
 
-  const reload = useCallback(
-    async () => {
-      try {
-        setOrders(await api.list());
-        setError(null);
-      } catch {
-        setError('Не удалось загрузить заявки. Проверьте соединение и попробуйте ещё раз.');
-      }
-    },
-    [api],
-  );
+  const reload = useCallback(async () => {
+    try {
+      setOrders(await api.list());
+      setError(null);
+    } catch {
+      setError('Не удалось загрузить заявки. Проверьте соединение и попробуйте ещё раз.');
+    }
+  }, [api]);
 
   useEffect(() => {
-    demo?.setScenario(scenario);
+    const current = parseRoute(search);
+    if (current.page === 'order') demo?.setScenario(current.number, resolveScenario(current.number, current.state));
     void reload();
-  }, [demo, scenario, reload]);
+  }, [demo, search, reload]);
 
   useEffect(() => {
-    const onPopState = () => {
-      setRoute(parseRoute(location.search));
-      setScenario(parseScenario(location.search));
-    };
+    const onPopState = () => setSearch(location.search);
     const onFocus = () => void reload(); // статус мог измениться, пока вкладка была не активна
     addEventListener('popstate', onPopState);
     addEventListener('focus', onFocus);
@@ -58,9 +52,7 @@ export function useCabinet() {
   }, [reload]);
 
   const navigate = (url: string) => {
-    history.pushState(null, '', url);
-    setRoute(parseRoute(location.search));
-    setScenario(parseScenario(location.search));
+    go(url);
     scrollTo(0, 0);
   };
 
@@ -68,5 +60,14 @@ export function useCabinet() {
   const decide = async (number: string, decision: Decision) => replace(await api.decide(number, decision));
   const ask = async (number: string, text: string) => replace(await api.ask(number, text));
 
-  return { route, orders, error, reload, navigate, decide, ask, api, demo: demo && { scenario, showScenario } };
+  /** Из списка заявка открывается в том состоянии, в котором её оставили. */
+  const hrefOf = (number: string) => orderUrl(number, demo?.scenarioOf(number));
+
+  const demoMenu = demo && route.page === 'order' && scenariosFor(route.number).length > 0 && {
+    current: resolveScenario(route.number, route.state),
+    options: scenariosFor(route.number),
+    onChange: (id: ScenarioId) => go(orderUrl(route.number, id)),
+  };
+
+  return { route, orders, error, reload, navigate, decide, ask, api, hrefOf, demoMenu };
 }

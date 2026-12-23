@@ -1,10 +1,15 @@
 import { Link } from '../components/Link';
 import { money } from '../format';
-import { STAGES, buyerMessage, offeredItems, paymentMessage, totalKopecks } from '../model/status';
+import { STAGES, buyerMessage, isFullyShipped, offeredItems, paymentMessage, totalKopecks } from '../model/status';
 import type { Order } from '../model/types';
-import { orderUrl } from '../route';
 
-export function OrdersPage({ orders, navigate }: { orders: Order[]; navigate: (url: string) => void }) {
+interface Props {
+  orders: Order[];
+  navigate: (url: string) => void;
+  hrefOf: (number: string) => string;
+}
+
+export function OrdersPage({ orders, navigate, hrefOf }: Props) {
   return (
     <>
       <h1 tabIndex={-1}>Заявки</h1>
@@ -16,13 +21,13 @@ export function OrdersPage({ orders, navigate }: { orders: Order[]; navigate: (u
             <li key={order.number} className="card order">
               <div>
                 <h2>
-                  <Link to={orderUrl(order.number)} navigate={navigate}>№ {order.number}</Link>
+                  <Link to={hrefOf(order.number)} navigate={navigate}>№ {order.number}</Link>
                   {order.isExample && <span className="badge example">Пример</span>}
                 </h2>
                 <p className="note">Позиций: {order.items.length}</p>
               </div>
               <div>
-                <p>{STAGES.find((stage) => stage.id === order.stage)?.label}</p>
+                <p>{isFullyShipped(order) ? 'Заказ отгружен' : STAGES.find((stage) => stage.id === order.stage)?.label}</p>
                 <p className={action ? 'attention' : 'note'}>{action ? 'Нужно ваше действие' : 'Действий не требуется'}</p>
               </div>
               <div className="order-sum">
@@ -33,7 +38,7 @@ export function OrdersPage({ orders, navigate }: { orders: Order[]; navigate: (u
           );
         })}
       </ul>
-      <p className="note">Заявки с пометкой «Пример» добавлены, чтобы показать список. В учебных данных их нет.</p>
+      <p className="note">Заявки с пометкой «Пример» составлены из товаров учебной заявки по тем же ценам. PDF-счёта у них нет.</p>
     </>
   );
 }

@@ -1,3 +1,4 @@
+import { positions } from '../format';
 import type { Order, OrderItem, Stage } from './types';
 
 /** Этапы обработки заявки. Оплаты здесь нет намеренно: это отдельный процесс. */
@@ -64,7 +65,7 @@ export function buyerMessage(order: Order): BuyerMessage {
   const total = order.items.length;
   const offered = offeredItems(order).length;
   const shipped = order.items.filter((item) => item.shipped).length;
-  const open = openItem(order)?.clientName ?? '';
+  const open = openItem(order)?.clientName;
 
   switch (order.stage) {
     case 'accepted':
@@ -77,11 +78,21 @@ export function buyerMessage(order: Order): BuyerMessage {
     case 'matching':
       return {
         title: `Подобрали ${offered} из ${total} позиций`,
-        now: `Ищем товар для позиции «${open}». Цены и сроки по остальным уже можно посмотреть.`,
+        now: open
+          ? `Ищем товар для позиции «${open}». Цены и сроки по остальным уже можно посмотреть.`
+          : 'Товары нашлись для всех позиций, цены и сроки уже можно посмотреть.',
         next: 'Закончим подбор и попросим вас проверить состав заказа.',
         action: null,
       };
     case 'agreement':
+      if (!open) {
+        return {
+          title: 'Всё подобрали, проверьте состав',
+          now: 'Товары нашлись для всех позиций. Сверьте названия, количество и цены.',
+          next: 'Когда подтвердите состав, заказ можно будет оплатить.',
+          action: 'Проверьте список товаров и подтвердите состав.',
+        };
+      }
       return {
         title: 'Одну позицию подобрать не удалось',
         now: `Остальные ${offered} готовы к заказу. Решите, что делать с позицией «${open}».`,
@@ -93,14 +104,17 @@ export function buyerMessage(order: Order): BuyerMessage {
         ? {
             title: 'Оплата получена, готовим отгрузку',
             now: 'Собираем заказ. Срок отгрузки указан у каждой позиции и считается от дня оплаты.',
-            next: 'Сроки у позиций разные, поэтому заказ может уехать частями. Отметим каждую отгруженную позицию.',
+            next:
+              pendingShipments(order).length > 1
+                ? 'Сроки у позиций разные, поэтому заказ может уехать частями. Отметим каждую отгруженную позицию.'
+                : 'Отгрузим заказ и отметим каждую позицию в списке.',
             action: null,
           }
         : {
             title: 'Состав согласован, ждём оплату',
-            now: `В заказе ${offered} позиций. Готовить отгрузку начнём, когда поступит оплата.`,
+            now: `В заказе ${positions(offered)}. Готовить отгрузку начнём, когда поступит оплата.`,
             next: 'После оплаты соберём заказ и отгрузим в указанные сроки.',
-            action: 'Скачайте счёт и оплатите его.',
+            action: order.invoice ? 'Скачайте счёт и оплатите его.' : 'Оплатите заказ по счёту.',
           };
     case 'shipping':
       return isFullyShipped(order)
@@ -112,8 +126,8 @@ export function buyerMessage(order: Order): BuyerMessage {
           }
         : {
             title: `Отгрузили ${shipped} из ${offered} позиций`,
-            now: 'Остальные ещё готовим: у них срок отгрузки дольше. Он указан в списке товаров.',
-            next: 'Отгрузим оставшиеся позиции, и заказ будет завершён.',
+            now: 'Остальное ещё готовим: срок отгрузки там дольше.',
+            next: 'Отгрузим остальное, и заказ будет завершён.',
             action: null,
           };
   }
@@ -131,7 +145,7 @@ export function paymentMessage(order: Order): PaymentMessage {
     case 'accepted':
       return { label: 'Пока не требуется', hint: 'Счёт появится вместе с ценами.', tone: 'neutral' };
     case 'assembly':
-      return { label: 'Ждёт оплаты', hint: 'Оплатите по счёту, он ниже.', tone: 'attention' };
+      return { label: 'Ждёт оплаты', hint: order.invoice ? 'Оплатите по счёту, он ниже.' : 'Начнём готовить отгрузку после оплаты.', tone: 'attention' };
     default:
       return { label: 'Не оплачено', hint: 'Платить рано: состав ещё не согласован.', tone: 'neutral' };
   }

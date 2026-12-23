@@ -48,7 +48,7 @@ def test_invoice_is_a_pdf(buyer):
     assert response.content.startswith(b"%PDF")
 
 
-def test_no_invoice_before_matching(buyer):
+def test_example_has_no_invoice(buyer):
     assert buyer.get("/api/orders/853951").json()["invoice"] is None
     assert buyer.get("/api/orders/853951/invoice").status_code == 404
 
@@ -76,6 +76,20 @@ def test_buyer_can_ask_to_keep_searching(buyer, system):
     system("unavailable")
     order = buyer.post(f"{ORDER}/decision", json={"decision": "search"}).json()
     assert (order["stage"], order["openItems"]) == ("matching", "searching")
+
+
+def test_fully_matched_order_is_confirmed(buyer):
+    path = "/api/orders/853951/decision"
+    assert buyer.post(path, json={"decision": "exclude"}).status_code == 409
+    assert buyer.post(path, json={"decision": "search"}).status_code == 409
+    order = buyer.post(path, json={"decision": "confirm"}).json()
+    assert (order["stage"], order["payment"]) == ("assembly", "unpaid")
+
+
+def test_open_item_cannot_be_confirmed(buyer, system):
+    assert system("matched").status_code == 409
+    system("unavailable")
+    assert buyer.post(f"{ORDER}/decision", json={"decision": "confirm"}).status_code == 409
 
 
 def test_wrong_transitions_are_rejected(buyer, system):

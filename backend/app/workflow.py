@@ -23,8 +23,16 @@ def _open_names(order: Order) -> str:
 # Действия покупателя
 
 
+def confirm_items(order: Order) -> None:
+    _require(order.stage == Stage.AGREEMENT, "Состав сейчас не согласовывается")
+    _require(not _open_names(order), "Сначала решите, что делать с неподобранной позицией")
+    order.stage = Stage.ASSEMBLY
+    _log(order, "Вы подтвердили состав заказа")
+
+
 def exclude_open_items(order: Order) -> None:
     _require(order.stage == Stage.AGREEMENT, "Состав сейчас не согласовывается")
+    _require(bool(_open_names(order)), "Все позиции подобраны")
     order.open_items = OpenItems.EXCLUDED
     order.stage = Stage.ASSEMBLY
     _log(order, f"Вы продолжили без позиции {_open_names(order)}")
@@ -32,6 +40,7 @@ def exclude_open_items(order: Order) -> None:
 
 def keep_searching(order: Order) -> None:
     _require(order.stage == Stage.AGREEMENT, "Состав сейчас не согласовывается")
+    _require(bool(_open_names(order)), "Все позиции подобраны")
     order.open_items = OpenItems.SEARCHING
     order.stage = Stage.MATCHING
     _log(order, f"Вы попросили искать дальше: {_open_names(order)}")
@@ -46,9 +55,16 @@ def start_matching(order: Order) -> None:
     _log(order, "Начали подбирать товары")
 
 
+def report_matched(order: Order) -> None:
+    _require(order.stage == Stage.MATCHING, "Подбор сейчас не идёт")
+    _require(not _open_names(order), "Есть неподобранные позиции")
+    order.stage = Stage.AGREEMENT
+    _log(order, "Подобрали все товары")
+
+
 def report_unavailable(order: Order) -> None:
     _require(order.stage == Stage.MATCHING, "Подбор сейчас не идёт")
-    _require(any(item.supplier_name is None for item in order.items), "Все позиции подобраны")
+    _require(bool(_open_names(order)), "Все позиции подобраны")
     order.open_items = OpenItems.UNAVAILABLE
     order.stage = Stage.AGREEMENT
     _log(order, f"Не нашли у поставщиков: {_open_names(order)}")

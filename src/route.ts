@@ -1,25 +1,18 @@
-import { DEFAULT_SCENARIO, type ScenarioId, TRAINING_ORDER, isScenario } from './api/demo';
+import { TRAINING_ORDER } from './api/demo';
 
-export type Route = { page: 'orders' } | { page: 'order'; number: string };
+export type Route = { page: 'orders' } | { page: 'order'; number: string; state: string | null };
 
 /** Экран и состояние демо хранятся в адресе: ссылку можно переслать, «Назад» работает. */
 export function parseRoute(search: string): Route {
   const params = new URLSearchParams(search);
   if (params.get('view') === 'orders') return { page: 'orders' };
-  return { page: 'order', number: params.get('order') ?? TRAINING_ORDER };
+  return { page: 'order', number: params.get('order') ?? TRAINING_ORDER, state: params.get('state') };
 }
 
-export function parseScenario(search: string): ScenarioId {
-  const id = new URLSearchParams(search).get('state');
-  return isScenario(id) ? id : DEFAULT_SCENARIO;
-}
-
-/** Переходы внутри кабинета не сбрасывают выбранное состояние демо. */
-export function keepScenario(url: string, search = location.search): string {
-  const params = new URLSearchParams(url);
-  const state = new URLSearchParams(search).get('state');
+/** Состояние в адресе относится к той заявке, которая открыта. */
+export function orderUrl(number: string, state?: string): string {
+  const params = new URLSearchParams();
+  if (number !== TRAINING_ORDER) params.set('order', number);
   if (state) params.set('state', state);
   return `?${params}`;
 }
-
-export const orderUrl = (number: string) => (number === TRAINING_ORDER ? '?' : `?order=${number}`);

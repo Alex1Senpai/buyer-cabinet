@@ -74,10 +74,13 @@ def get_order(order: Annotated[Order, Depends(own_order)]) -> OrderOut:
 @app.post("/api/orders/{number}/decision")
 def decide(body: DecisionIn, db: Db, order: Annotated[Order, Depends(own_order)]) -> OrderOut:
     lock(db, order)
-    if body.decision == "exclude":
-        workflow.exclude_open_items(order)
-    else:
-        workflow.keep_searching(order)
+    match body.decision:
+        case "confirm":
+            workflow.confirm_items(order)
+        case "exclude":
+            workflow.exclude_open_items(order)
+        case "search":
+            workflow.keep_searching(order)
     db.commit()
     return OrderOut.of(order)
 
@@ -115,6 +118,8 @@ def system_event(
     match body.event:
         case "start_matching":
             workflow.start_matching(order)
+        case "matched":
+            workflow.report_matched(order)
         case "unavailable":
             workflow.report_unavailable(order)
         case "paid":

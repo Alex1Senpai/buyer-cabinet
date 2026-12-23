@@ -46,7 +46,15 @@ export function StatusPanel({ order, decide }: Props) {
           <div className="action">
             <strong>Нужно ваше действие</strong>
             <p>{message.action}</p>
-            {needsDecision && (
+            {needsDecision && !open && (
+              <div className="buttons">
+                <div>
+                  <button type="button" className="button primary" disabled={busy} aria-describedby="confirm-hint" onClick={() => void onDecide('confirm')}>Подтвердить состав</button>
+                  <p id="confirm-hint" className="note">{positions(offeredItems(order).length)} на {money(totalKopecks(order))}. Можно сразу оплатить.</p>
+                </div>
+              </div>
+            )}
+            {needsDecision && open && (
               <div className="buttons">
                 <div>
                   <button type="button" className="button primary" disabled={busy} aria-describedby="exclude-hint" onClick={() => void onDecide('exclude')}>Продолжить без неё</button>

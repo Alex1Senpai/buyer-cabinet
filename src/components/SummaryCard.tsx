@@ -12,6 +12,7 @@ interface Props {
 
 function totalNote(order: Order, offered: number): string {
   if (offered === 0) return 'Посчитаем, когда подберём товары.';
+  if (!openItem(order)) return order.stage === 'matching' || order.stage === 'agreement' ? 'Цены известны для всех позиций.' : 'Сумма окончательная.';
   switch (order.openItems) {
     case 'excluded':
       return 'Сумма окончательная.';
@@ -50,7 +51,7 @@ export function SummaryCard({ order, api }: Props) {
   return (
     <section className="card summary" aria-label="Сумма, оплата и счёт">
       <p className="caption">
-        {offered === 0 ? 'Итого' : order.openItems === 'excluded' ? `Итого, ${positions(offered)}` : `Итого по ${offered} из ${order.items.length} позиций`}
+        {offered === 0 ? 'Итого' : !open || order.openItems === 'excluded' ? `Итого, ${positions(offered)}` : `Итого по ${offered} из ${order.items.length} позиций`}
       </p>
       <p className={`total ${offered === 0 ? 'total-empty' : ''}`}>{offered === 0 ? 'Ещё не рассчитано' : money(totalKopecks(order))}</p>
       {offered > 0 && open && (
@@ -67,6 +68,7 @@ export function SummaryCard({ order, api }: Props) {
         <p className="note">{payment.hint}</p>
       </div>
 
+      {!invoice && offered > 0 && <p className="note">PDF-счёт есть только у учебной заявки №{'\u00a0'}853933.</p>}
       {invoice && (
         <div className="invoice">
           {api.invoiceHref ? (

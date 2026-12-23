@@ -11,7 +11,7 @@ from app.main import hash_token
 from app.models import Company, OpenItems, Order, OrderEvent, OrderItem, Payment, Stage
 
 
-def _item(raw: dict) -> OrderItem:
+def _item(raw: dict, shipped: bool = False) -> OrderItem:
     item = OrderItem(
         position=raw["id"],
         client_name=raw["clientName"],
@@ -21,7 +21,7 @@ def _item(raw: dict) -> OrderItem:
         unit=raw["unit"],
         unit_price_kopecks=raw.get("unitPriceKopecks"),
         shipping_eta=raw.get("shippingEta"),
-        shipped=False,
+        shipped=shipped,
     )
     if item.line_total_kopecks != raw.get("lineTotalKopecks"):
         raise ValueError(f"Сумма позиции {item.position} не сходится")
@@ -65,11 +65,11 @@ def seed(db: Session) -> None:
                 number=example["number"],
                 company=company,
                 stage=Stage(example["stage"]),
-                payment=Payment.UNPAID,
-                open_items=OpenItems.SEARCHING,
+                payment=Payment(example["payment"]),
+                open_items=OpenItems(example["openItems"]),
                 is_example=True,
-                items=[_item(raw) for raw in example["items"]],
-                events=[OrderEvent(text="Получили заявку")],
+                items=[_item(raw, raw["id"] in example["shippedItems"]) for raw in example["items"]],
+                events=[OrderEvent(text=text) for text in example["events"]],
             )
         )
     db.commit()

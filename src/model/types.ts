@@ -3,7 +3,8 @@ export type Stage = 'accepted' | 'matching' | 'agreement' | 'assembly' | 'shippi
 export type Payment = 'unpaid' | 'paid';
 /** Что происходит с позициями, на которые нет предложения. */
 export type OpenItems = 'searching' | 'unavailable' | 'excluded';
-export type Decision = 'exclude' | 'search';
+/** confirm: всё подобрано, состав подходит. exclude и search: что делать с неподобранной позицией. */
+export type Decision = 'confirm' | 'exclude' | 'search';
 
 export interface OrderItem {
   id: number;
@@ -26,7 +27,7 @@ export interface LogEntry {
 
 export interface Order {
   number: string;
-  /** Заявка-пример для списка, её нет в учебных данных. */
+  /** Заявка-пример из товаров учебной заявки, PDF-счёта у неё нет. */
   isExample: boolean;
   stage: Stage;
   payment: Payment;

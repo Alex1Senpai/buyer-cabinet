@@ -7,7 +7,7 @@ import { OrdersPage } from './pages/OrdersPage';
 import { useCabinet } from './useCabinet';
 
 export function App() {
-  const { route, orders, error, reload, navigate, decide, ask, api, demo } = useCabinet();
+  const { route, orders, error, reload, navigate, decide, ask, api, hrefOf, demoMenu } = useCabinet();
   const order = route.page === 'order' ? orders?.find((o) => o.number === route.number) : undefined;
   const company = orders?.[0]?.payer.name;
   const title = route.page === 'orders' ? 'Заявки' : `Заявка № ${route.number}`;
@@ -35,7 +35,7 @@ export function App() {
           </div>
         )}
         {!orders && !error && <p className="message" role="status">Загружаем заявки…</p>}
-        {orders && route.page === 'orders' && <OrdersPage orders={orders} navigate={navigate} />}
+        {orders && route.page === 'orders' && <OrdersPage orders={orders} navigate={navigate} hrefOf={hrefOf} />}
         {orders && route.page === 'order' && !order && (
           <div className="card message">
             <h1 tabIndex={-1}>Заявка не найдена</h1>
@@ -54,7 +54,7 @@ export function App() {
           />
         )}
       </main>
-      {demo && order && !order.isExample && <DemoMenu current={demo.scenario} onChange={demo.showScenario} />}
+      {demoMenu && <aside aria-label="Управление демо"><DemoMenu {...demoMenu} /></aside>}
     </>
   );
 }

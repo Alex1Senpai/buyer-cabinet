@@ -77,7 +77,7 @@ class OrderOut(ApiModel):
 
 
 class DecisionIn(ApiModel):
-    decision: Literal["exclude", "search"]
+    decision: Literal["confirm", "exclude", "search"]
 
 
 class QuestionIn(ApiModel):
@@ -85,5 +85,5 @@ class QuestionIn(ApiModel):
 
 
 class SystemEventIn(ApiModel):
-    event: Literal["start_matching", "unavailable", "paid", "shipped"]
+    event: Literal["start_matching", "matched", "unavailable", "paid", "shipped"]
     items: set[int] = Field(default_factory=set, description="Номера позиций, только для shipped")

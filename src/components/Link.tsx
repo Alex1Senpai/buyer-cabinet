@@ -1,5 +1,4 @@
 import type { MouseEvent, ReactNode } from 'react';
-import { keepScenario } from '../route';
 
 interface Props {
   to: string;
@@ -10,11 +9,10 @@ interface Props {
 
 /** Обычная ссылка, но без перезагрузки страницы. Ctrl+клик и средняя кнопка работают как всегда. */
 export function Link({ to, navigate, className, children }: Props) {
-  const url = keepScenario(to);
   const onClick = (event: MouseEvent) => {
     if (event.ctrlKey || event.metaKey || event.shiftKey || event.button !== 0) return;
     event.preventDefault();
-    navigate(url);
+    navigate(to);
   };
-  return <a href={url} className={className} onClick={onClick}>{children}</a>;
+  return <a href={to} className={className} onClick={onClick}>{children}</a>;
 }

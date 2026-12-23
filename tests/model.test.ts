@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import training from '../data/order.json';
-import { SCENARIOS, SCENARIO_IDS, createDemoApi, trainingOrder } from '../src/api/demo';
+import examples from '../data/examples.json';
+import { SCENARIOS, SCENARIO_IDS, createDemoApi, defaultScenario, demoOrder, resolveScenario, scenariosFor, trainingOrder } from '../src/api/demo';
 import { money } from '../src/format';
 import { buyerMessage, isFullyShipped, itemView, paymentMessage, pendingShipments, stepView, totalKopecks } from '../src/model/status';
-import { keepScenario, parseRoute, parseScenario } from '../src/route';
+import { orderUrl, parseRoute } from '../src/route';
 
 describe('суммы заявки', () => {
   it('цена × количество даёт сумму каждой позиции', () => {
@@ -74,24 +75,58 @@ describe('статусы', () => {
 
 describe('адрес страницы', () => {
   it('по умолчанию открывается заявка в состоянии из учебных данных', () => {
-    expect(parseRoute('')).toEqual({ page: 'order', number: '853933' });
-    expect(parseScenario('')).toBe('matching');
-    expect(parseScenario('?state=unknown')).toBe('matching');
-    expect(parseScenario('?state=toString')).toBe('matching');
-    expect(parseScenario('?state=shipped')).toBe('shipped');
+    expect(parseRoute('')).toEqual({ page: 'order', number: '853933', state: null });
+    expect(resolveScenario('853933', null)).toBe('matching');
+    expect(resolveScenario('853933', 'toString')).toBe('matching');
+    expect(resolveScenario('853933', 'shipped')).toBe('shipped');
   });
 
-  it('переход к списку сохраняет состояние демо', () => {
-    expect(keepScenario('?view=orders', '?state=payment')).toBe('?view=orders&state=payment');
-    expect(parseRoute('?view=orders&state=payment')).toEqual({ page: 'orders' });
+  it('состояние в адресе относится к открытой заявке', () => {
+    expect(orderUrl('853933', 'payment')).toBe('?state=payment');
+    expect(parseRoute(orderUrl('853951', 'payment'))).toEqual({ page: 'order', number: '853951', state: 'payment' });
+    expect(parseRoute('?view=orders')).toEqual({ page: 'orders' });
+  });
+});
+
+describe('заявки-примеры', () => {
+  it('исходное состояние демо совпадает с тем, что загружает бэкенд', () => {
+    for (const example of examples) {
+      const order = demoOrder(example.number, defaultScenario(example.number));
+      expect([order.stage, order.payment]).toEqual([example.stage, example.payment]);
+      expect(order.items.filter((item) => item.shipped).map((item) => item.id)).toEqual(example.shippedItems);
+      expect(order.events.map((event) => event.text)).toEqual(example.events);
+    }
+  });
+
+  it('цены взяты из учебной заявки', () => {
+    for (const item of examples.flatMap((example) => example.items)) {
+      const source = training.items.find((other) => other.clientName === item.clientName);
+      expect(item.unitPriceKopecks).toBe(source?.unitPriceKopecks);
+      expect(item.lineTotalKopecks).toBe(item.unitPriceKopecks === null ? null : item.unitPriceKopecks * item.quantity);
+    }
+  });
+
+  it('частичной отгрузки нет, если сроки одинаковые', () => {
+    expect(scenariosFor('853951')).not.toContain('partial');
+    expect(scenariosFor('853940')).toContain('partial');
+    expect(resolveScenario('853951', 'partial')).toBe('decision');
   });
 });
 
 describe('демо без сервера', () => {
-  const start = (id: Parameters<typeof createDemoApi>[0]) => {
+  const start = (id: keyof typeof SCENARIOS) => {
     const seen: string[] = [];
-    return { api: createDemoApi(id, (next) => seen.push(next)), seen };
+    const api = createDemoApi((_, next) => seen.push(next));
+    api.setScenario('853933', id);
+    return { api, seen };
   };
+
+  it('состояние меняется только у своей заявки', async () => {
+    const { api } = start('decision');
+    await api.decide('853951', 'confirm');
+    const orders = await api.list();
+    expect(orders.map((order) => order.stage)).toEqual(['agreement', 'assembly', 'shipping']);
+  });
 
   it('«Продолжить без неё» закрепляет состав и ведёт к оплате', async () => {
     const { api, seen } = start('decision');
