@@ -56,7 +56,7 @@ export function SummaryCard({ order, api }: Props) {
       {offered > 0 && open && (
         <dl className="breakdown">
           <div><dt>{positions(offered)} с ценой</dt><dd>{money(totalKopecks(order))}</dd></div>
-          <div className={`breakdown-${order.openItems}`}><dt>{open.clientName}, {open.quantity} {open.unit}</dt><dd>{OPEN_PRICE[order.openItems]}</dd></div>
+          <div className={`breakdown-${order.openItems}`}><dt>{open.clientName}, {open.quantity}{'\u00a0'}{open.unit}</dt><dd>{OPEN_PRICE[order.openItems]}</dd></div>
         </dl>
       )}
       <p className="note">{totalNote(order, offered)}</p>
