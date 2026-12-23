@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import training from '../data/order.json';
 import { SCENARIOS, SCENARIO_IDS, createDemoApi, trainingOrder } from '../src/api/demo';
 import { money } from '../src/format';
-import { buyerMessage, isFullyShipped, itemView, paymentMessage, stepView, totalKopecks } from '../src/model/status';
+import { buyerMessage, isFullyShipped, itemView, paymentMessage, pendingShipments, stepView, totalKopecks } from '../src/model/status';
 import { keepScenario, parseRoute, parseScenario } from '../src/route';
 
 describe('суммы заявки', () => {
@@ -54,6 +54,15 @@ describe('статусы', () => {
     expect(sent).toHaveLength(7);
     expect(sent.every((item) => item.shippingEta?.startsWith('2-3'))).toBe(true);
     expect(isFullyShipped(order)).toBe(false);
+  });
+
+  it('сроки отгрузки сгруппированы, уехавшие позиции не считаются', () => {
+    expect(pendingShipments(trainingOrder('matching'))).toEqual([
+      { eta: '2-3 рабочих дня после оплаты', count: 7 },
+      { eta: '5-7 рабочих дней после оплаты', count: 2 },
+    ]);
+    expect(pendingShipments(trainingOrder('partial'))).toEqual([{ eta: '5-7 рабочих дней после оплаты', count: 2 }]);
+    expect(pendingShipments(trainingOrder('shipped'))).toEqual([]);
   });
 
   it('после отгрузки все этапы пройдены, исключённая позиция не отгружена', () => {

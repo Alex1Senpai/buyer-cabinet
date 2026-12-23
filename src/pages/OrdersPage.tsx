@@ -26,7 +26,7 @@ export function OrdersPage({ orders, navigate }: { orders: Order[]; navigate: (u
                 <p className={action ? 'attention' : 'note'}>{action ? 'Нужно ваше действие' : 'Действий не требуется'}</p>
               </div>
               <div className="order-sum">
-                <p>{offeredItems(order).length > 0 ? money(totalKopecks(order)) : 'Сумма позже'}</p>
+                <p className="order-total">{offeredItems(order).length > 0 ? money(totalKopecks(order)) : 'Сумма позже'}</p>
                 <p className="note">Оплата: <span className={`badge badge-${payment.tone}`}>{payment.label}</span></p>
               </div>
             </li>

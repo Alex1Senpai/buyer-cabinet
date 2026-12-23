@@ -9,7 +9,7 @@ interface Props {
 export function DemoMenu({ current, onChange }: Props) {
   return (
     <details className="demo">
-      <summary>Демо, состояние: {SCENARIOS[current].label}</summary>
+      <summary>Демо<span className="demo-state">, состояние: {SCENARIOS[current].label}</span></summary>
       <div className="demo-options" role="group" aria-label="Состояние заявки">
         {SCENARIO_IDS.map((id) => (
           <button key={id} type="button" aria-pressed={id === current} onClick={() => onChange(id)}>

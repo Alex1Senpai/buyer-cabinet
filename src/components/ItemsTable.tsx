@@ -1,4 +1,5 @@
 import { money } from '../format';
+import { compareNames } from '../model/compare';
 import { type ItemView, itemView } from '../model/status';
 import type { Order, OrderItem } from '../model/types';
 import { ProductIcon } from './icons';
@@ -32,6 +33,22 @@ export function ItemsTable({ order }: { order: Order }) {
   );
 }
 
+/** Неразрывные пробелы: «3 м = 3000 мм» не рвётся между строками. */
+const list = (params: string[]) => params.map((param) => param.replaceAll(' ', '\u00a0')).join(', ');
+
+/** Почему предложенный товар подходит: параметры из двух названий рядом. */
+function Match({ requested, offered }: { requested: string; offered: string }) {
+  const { same, different, added, missing } = compareNames(requested, offered);
+  return (
+    <ul className="match">
+      {same.length > 0 && <li className="match-same"><span>Совпадает:</span> {list(same)}</li>}
+      {different.length > 0 && <li className="match-different"><span>Отличается:</span> {list(different)}</li>}
+      {missing.length > 0 && <li className="match-different"><span>Нет в названии поставщика:</span> {list(missing)}</li>}
+      {added.length > 0 && <li><span>Вы не указывали:</span> {list(added)}</li>}
+    </ul>
+  );
+}
+
 function ItemRow({ item, view }: { item: OrderItem; view: ItemView }) {
   const empty = view === 'offered' ? null : NO_OFFER[view];
 
@@ -47,6 +64,7 @@ function ItemRow({ item, view }: { item: OrderItem; view: ItemView }) {
             ) : (
               <>
                 <p className="offer"><span>Предлагаем:</span> {item.supplierName}</p>
+                <Match requested={item.clientName} offered={item.supplierName ?? ''} />
                 <p className="sku">Артикул {item.supplierSku}</p>
               </>
             )}

@@ -29,6 +29,17 @@ export function isFullyShipped(order: Order): boolean {
   return order.stage === 'shipping' && offered.length > 0 && offered.every((item) => item.shipped);
 }
 
+/** Что ещё не уехало, по срокам: [{ eta: '2-3 рабочих дня после оплаты', count: 7 }, …]. */
+export function pendingShipments(order: Order): { eta: string; count: number }[] {
+  const groups = new Map<string, number>();
+  for (const item of offeredItems(order)) {
+    if (item.shipped) continue;
+    const eta = item.shippingEta ?? 'Срок уточняется';
+    groups.set(eta, (groups.get(eta) ?? 0) + 1);
+  }
+  return [...groups].map(([eta, count]) => ({ eta, count }));
+}
+
 /** `blocked`: этап следующий по очереди, но начнётся только после оплаты. */
 export type StepView = 'done' | 'current' | 'blocked' | 'upcoming';
 
@@ -75,7 +86,7 @@ export function buyerMessage(order: Order): BuyerMessage {
         title: 'Одну позицию подобрать не удалось',
         now: `Остальные ${offered} готовы к заказу. Решите, что делать с позицией «${open}».`,
         next: 'Если продолжить без неё, состав закрепится и заказ можно будет оплатить.',
-        action: 'Закажите остальное сейчас или подождите, пока мы продолжим поиск.',
+        action: 'Выберите, как поступить с заказом.',
       };
     case 'assembly':
       return order.payment === 'paid'

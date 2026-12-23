@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
-import { STAGES, buyerMessage, openItem, stepView } from '../model/status';
+import { money, positions } from '../format';
+import { STAGES, buyerMessage, offeredItems, openItem, pendingShipments, stepView, totalKopecks } from '../model/status';
 import type { Decision, Order } from '../model/types';
 import { CheckIcon } from './icons';
 
@@ -16,6 +17,7 @@ export function StatusPanel({ order, decide }: Props) {
   const [error, setError] = useState<string | null>(null);
   const message = buyerMessage(order);
   const open = openItem(order);
+  const shipments = pendingShipments(order);
   const needsDecision = order.stage === 'agreement';
 
   const onDecide = async (decision: Decision) => {
@@ -46,8 +48,14 @@ export function StatusPanel({ order, decide }: Props) {
             <p>{message.action}</p>
             {needsDecision && (
               <div className="buttons">
-                <button type="button" className="button primary" disabled={busy} onClick={() => void onDecide('exclude')}>Продолжить без неё</button>
-                <button type="button" className="button" disabled={busy} onClick={() => void onDecide('search')}>Искать дальше</button>
+                <div>
+                  <button type="button" className="button primary" disabled={busy} aria-describedby="exclude-hint" onClick={() => void onDecide('exclude')}>Продолжить без неё</button>
+                  <p id="exclude-hint" className="note">{positions(offeredItems(order).length)} на {money(totalKopecks(order))}. Можно сразу оплатить.</p>
+                </div>
+                <div>
+                  <button type="button" className="button" disabled={busy} aria-describedby="search-hint" onClick={() => void onDecide('search')}>Искать дальше</button>
+                  <p id="search-hint" className="note">Весь заказ подождёт. Оплатить пока нельзя.</p>
+                </div>
               </div>
             )}
             {error && <p className="error" role="alert">{error}</p>}
@@ -56,6 +64,12 @@ export function StatusPanel({ order, decide }: Props) {
           <p className="no-action"><CheckIcon /> От вас сейчас ничего не требуется</p>
         )}
       </div>
+
+      {order.stage !== 'accepted' && shipments.length > 0 && (
+        <dl className="shipments" aria-label="Когда отгрузим">
+          {shipments.map(({ eta, count }) => <div key={eta}><dt>Отгрузим {positions(count)}</dt><dd>{eta}</dd></div>)}
+        </dl>
+      )}
 
       <ol className="steps">
         {STAGES.map((stage) => {
