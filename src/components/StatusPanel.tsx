@@ -27,7 +27,8 @@ export function StatusPanel({ order, decide }: Props) {
       await decide(decision);
       title.current?.focus(); // кнопки исчезли, переводим фокус на новый статус
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Не получилось сохранить решение');
+      setError(e instanceof Error ? e.message : 'Сервер не ответил');
+      title.current?.focus();
     } finally {
       setBusy(false);
     }
@@ -66,12 +67,13 @@ export function StatusPanel({ order, decide }: Props) {
                 </div>
               </div>
             )}
-            {error && <p className="error" role="alert">{error}</p>}
           </div>
         ) : (
           <p className="no-action"><CheckIcon /> От вас сейчас ничего не требуется</p>
         )}
       </div>
+
+      {error && <p className="action" role="alert"><strong>Решение не сохранено.</strong> {error}. Выше показан текущий статус.</p>}
 
       {order.stage !== 'accepted' && shipments.length > 0 && (
         <dl className="shipments" aria-label="Когда отгрузим">

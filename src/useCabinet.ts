@@ -57,7 +57,14 @@ export function useCabinet() {
   };
 
   const replace = (updated: Order) => setOrders((list) => list?.map((o) => (o.number === updated.number ? updated : o)) ?? null);
-  const decide = async (number: string, decision: Decision) => replace(await api.decide(number, decision));
+  const decide = async (number: string, decision: Decision) => {
+    try {
+      replace(await api.decide(number, decision));
+    } catch (e) {
+      await reload(); // решение мог принять кто-то другой: показываем свежий статус
+      throw e;
+    }
+  };
   const ask = async (number: string, text: string) => replace(await api.ask(number, text));
 
   /** Из списка заявка открывается в том состоянии, в котором её оставили. */

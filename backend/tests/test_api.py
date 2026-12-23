@@ -1,9 +1,12 @@
+from concurrent.futures import ThreadPoolExecutor, wait
+
 import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select
 from sqlalchemy.exc import IntegrityError
 
-from app.db import SessionLocal
+from app import workflow
+from app.db import SessionLocal, engine
 from app.main import app
 from app.models import Order, OrderItem
 from app.seed import seed
@@ -90,6 +93,21 @@ def test_open_item_cannot_be_confirmed(buyer, system):
     assert system("matched").status_code == 409
     system("unavailable")
     assert buyer.post(f"{ORDER}/decision", json={"decision": "confirm"}).status_code == 409
+
+
+@pytest.mark.skipif(engine.dialect.name == "sqlite", reason="SQLite не блокирует отдельные строки")
+def test_second_simultaneous_decision_is_rejected(buyer, system):
+    """Пока первое решение не сохранено, второе ждёт, а потом видит новый этап."""
+    system("unavailable")
+    with SessionLocal() as db, ThreadPoolExecutor(1) as pool:
+        order = db.scalar(select(Order).where(Order.number == "853933").with_for_update())
+        second = pool.submit(buyer.post, f"{ORDER}/decision", json={"decision": "search"})
+        waiting = not wait([second], timeout=1).done
+        workflow.exclude_open_items(order)
+        db.commit()
+        assert waiting
+        assert second.result(timeout=10).status_code == 409
+    assert buyer.get(ORDER).json()["openItems"] == "excluded"
 
 
 def test_wrong_transitions_are_rejected(buyer, system):
