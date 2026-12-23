@@ -1,6 +1,6 @@
 import { money } from '../format';
 import type { Order, OrderItem } from '../model/order';
-import { type ItemView, type OrderState, itemView } from '../model/status';
+import { type ItemView, type OrderState, itemView, shippingText } from '../model/status';
 
 interface Props {
   order: Order;
@@ -32,7 +32,7 @@ export function ItemsTable({ order, state }: Props) {
         </thead>
         <tbody>
           {order.items.map((item) => (
-            <ItemRow key={item.id} item={item} view={itemView(item, state)} />
+            <ItemRow key={item.id} item={item} view={itemView(item, state)} shipping={shippingText(item, state)} />
           ))}
         </tbody>
       </table>
@@ -40,7 +40,7 @@ export function ItemsTable({ order, state }: Props) {
   );
 }
 
-function ItemRow({ item, view }: { item: OrderItem; view: ItemView }) {
+function ItemRow({ item, view, shipping }: { item: OrderItem; view: ItemView; shipping: string }) {
   const offered = view === 'offered' && item.unitPriceKopecks !== null && item.lineTotalKopecks !== null;
   const empty = view === 'offered' ? null : NO_OFFER[view];
 
@@ -61,7 +61,7 @@ function ItemRow({ item, view }: { item: OrderItem; view: ItemView }) {
       <td className="num" data-label="Кол-во">{item.quantity} {item.unit}</td>
       <td className="num" data-label="Цена">{offered ? `${money(item.unitPriceKopecks!)} / ${item.unit}` : <span className="muted">{empty?.price}</span>}</td>
       <td className="num cell-sum" data-label="Сумма">{offered ? money(item.lineTotalKopecks!) : <span className="muted">{empty?.price}</span>}</td>
-      <td data-label="Отгрузка">{offered ? (item.shippingEta ?? 'Срок уточняется') : <span className="muted">{empty?.eta}</span>}</td>
+      <td data-label="Отгрузка">{offered ? shipping : <span className="muted">{empty?.eta}</span>}</td>
     </tr>
   );
 }

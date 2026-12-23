@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { money } from '../src/format';
 import { order, sumKopecks } from '../src/model/order';
-import { SCENARIOS, buyerMessage, itemView, parseScenario, paymentMessage, stepView } from '../src/model/status';
+import { SCENARIOS, buyerMessage, itemView, parseScenario, paymentMessage, shippingText, stepView } from '../src/model/status';
 
 describe('суммы заявки', () => {
   it('цена × количество даёт сумму каждой позиции', () => {
@@ -44,6 +44,16 @@ describe('статусы', () => {
     expect(SCENARIOS.payment.state.stage).toBe(SCENARIOS.assembly.state.stage);
     expect(paymentMessage(SCENARIOS.payment.state).label).toBe('Ждёт оплаты');
     expect(paymentMessage(SCENARIOS.assembly.state).label).toBe('Оплачено');
+  });
+
+  it('подготовка к отгрузке не начинается до оплаты', () => {
+    expect(stepView('assembly', SCENARIOS.payment.state)).toBe('blocked');
+    expect(stepView('assembly', SCENARIOS.assembly.state)).toBe('current');
+  });
+
+  it('после отгрузки срок не показывается', () => {
+    expect(shippingText(order.items[0], SCENARIOS.assembly.state)).toBe('2-3 рабочих дня после оплаты');
+    expect(shippingText(order.items[0], SCENARIOS.shipped.state)).toBe('Отгружено');
   });
 
   it('после отгрузки все этапы пройдены', () => {

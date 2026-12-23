@@ -45,13 +45,21 @@ export function itemView(item: OrderItem, state: OrderState): ItemView {
   return item.status === 'matched' ? 'offered' : state.openItems;
 }
 
-export type StepView = 'done' | 'current' | 'upcoming';
+/** Срок из данных отсчитывается от оплаты, поэтому после отгрузки он уже не нужен. */
+export function shippingText(item: OrderItem, state: OrderState): string {
+  if (state.stage === 'shipped') return 'Отгружено';
+  return item.shippingEta ?? 'Срок уточняется';
+}
+
+/** `blocked`: этап следующий по очереди, но начнётся только после оплаты. */
+export type StepView = 'done' | 'current' | 'blocked' | 'upcoming';
 
 export function stepView(stage: Stage, state: OrderState): StepView {
   const position = STAGES.findIndex((s) => s.id === stage);
   const current = STAGES.findIndex((s) => s.id === state.stage);
   if (position < current || state.stage === 'shipped') return 'done';
-  return position === current ? 'current' : 'upcoming';
+  if (position > current) return 'upcoming';
+  return stage === 'assembly' && state.payment === 'unpaid' ? 'blocked' : 'current';
 }
 
 export interface BuyerMessage {
@@ -118,7 +126,7 @@ export interface PaymentMessage {
 
 export function paymentMessage(state: OrderState): PaymentMessage {
   if (state.payment === 'paid') return { label: 'Оплачено', hint: 'Оплата по счёту получена.', tone: 'success' };
-  if (state.stage === 'assembly') return { label: 'Ждёт оплаты', hint: 'Состав и сумма окончательные.', tone: 'attention' };
+  if (state.stage === 'assembly') return { label: 'Ждёт оплаты', hint: 'Оплатите по счёту, он ниже.', tone: 'attention' };
   return state.stage === 'accepted'
     ? { label: 'Пока не требуется', hint: 'Счёт появится после подбора.', tone: 'neutral' }
     : { label: 'Не оплачено', hint: 'Платить рано: состав ещё не согласован.', tone: 'neutral' };
